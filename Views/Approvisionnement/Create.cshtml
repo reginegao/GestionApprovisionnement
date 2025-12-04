@@ -1,0 +1,196 @@
+@model GestionApprovisionnement.Models.Approvisionnement
+@{ Layout = "_Layout";
+    ViewData["Title"] = "Nouvel Approvisionnement";
+    var fournisseurs = ViewBag.Fournisseurs as List<GestionApprovisionnement.Models.Fournisseur>;
+    var articles = ViewBag.Articles as List<GestionApprovisionnement.Models.Article>;
+}
+
+<h1 class="mb-4">Nouvel approvisionnement</h1>
+
+<form method="post">
+    <!-- INFORMATIONS GÉNÉRALES -->
+    <div class="card mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Informations générales</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Date d'approvisionnement</label>
+                    <input asp-for="DateApprovisionnement" type="date" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" required>
+                </div>
+                
+                <div class="col-md-4">
+                    <label class="form-label">Fournisseur</label>
+                    <select asp-for="FournisseurId" class="form-select" required>
+                        <option value="">Sélectionner un fournisseur</option>
+                        @foreach (var f in fournisseurs!)
+                        {
+                            <option value="@f.Id">@f.Nom</option>
+                        }
+                    </select>
+                </div>
+                
+                <div class="col-md-4">
+                    <label class="form-label">Référence</label>
+                    <input type="text" class="form-control" value="Généré automatiquement" readonly>
+                </div>
+            </div>
+            
+            <div class="row mt-3">
+                <div class="col-12">
+                    <label class="form-label">Observations</label>
+                    <textarea asp-for="Observations" class="form-control" rows="3" placeholder="Observations ou commentaires sur cet approvisionnement"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ARTICLES -->
+    <div class="card mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Détails de l'approvisionnement</h5>
+        </div>
+        <div class="card-body">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Article</th>
+                        <th>Quantité</th>
+                        <th>Prix unitaire (FCFA)</th>
+                        <th>Montant total (FCFA)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="articlesBody">
+                    <tr>
+                        <td>
+                            <select name="articles[0].ArticleId" class="form-select article-select" onchange="updatePrice(this, 0)">
+                                <option value="">Sélectionner un article</option>
+                                @foreach (var a in articles!)
+                                {
+                                    <option value="@a.Id" data-prix="@a.PrixUnitaire">@a.Designation</option>
+                                }
+                            </select>
+                        </td>
+                        <td>
+                            <input type="number" name="articles[0].Quantite" class="form-control quantity" min="1" value="1" oninput="calculateTotal()">
+                        </td>
+                        <td>
+                            <input type="number" name="articles[0].PrixUnitaire" class="form-control price" step="0.01" oninput="calculateTotal()">
+                        </td>
+                        <td>
+                            <input type="text" class="form-control total" readonly value="0">
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="removeArticle(this)" disabled>🗑️</button>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-end fw-bold">TOTAL:</td>
+                        <td>
+                            <input type="text" class="form-control fw-bold" id="grandTotal" readonly value="0 FCFA">
+                        </td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+            
+            <button type="button" class="btn btn-outline-primary mt-2" onclick="addArticle()">
+                + Ajouter un autre article
+            </button>
+        </div>
+    </div>
+
+    <!-- TOTAL -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="fw-bold fs-5">
+                    Montant Total: <span id="totalDisplay">0</span> FCFA
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-success btn-lg">Enregistrer l'approvisionnement</button>
+                    <a href="/Approvisionnement" class="btn btn-secondary btn-lg">Annuler</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    let articleCount = 1;
+    
+    function addArticle() {
+        const container = document.getElementById('articlesBody');
+        const newRow = document.createElement('tr');
+        newRow.innerHTML = `
+            <td>
+                <select name="articles[${articleCount}].ArticleId" class="form-select article-select" onchange="updatePrice(this, ${articleCount})">
+                    <option value="">Sélectionner un article</option>
+                    @foreach (var a in articles!)
+                    {
+                        <option value="@a.Id" data-prix="@a.PrixUnitaire">@a.Designation</option>
+                    }
+                </select>
+            </td>
+            <td>
+                <input type="number" name="articles[${articleCount}].Quantite" class="form-control quantity" min="1" value="1" oninput="calculateTotal()">
+            </td>
+            <td>
+                <input type="number" name="articles[${articleCount}].PrixUnitaire" class="form-control price" step="0.01" oninput="calculateTotal()">
+            </td>
+            <td>
+                <input type="text" class="form-control total" readonly value="0">
+            </td>
+            <td>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeArticle(this)">🗑️</button>
+            </td>
+        `;
+        container.appendChild(newRow);
+        articleCount++;
+        
+        // Activer tous les boutons de suppression
+        document.querySelectorAll('.btn-danger').forEach(btn => btn.disabled = false);
+    }
+    
+    function updatePrice(select, index) {
+        const price = select.options[select.selectedIndex].getAttribute('data-prix');
+        if (price) {
+            const priceInputs = document.querySelectorAll('.price');
+            priceInputs[index].value = price;
+            calculateTotal();
+        }
+    }
+    
+    function removeArticle(button) {
+        const rows = document.querySelectorAll('#articlesBody tr');
+        if (rows.length > 1) {
+            button.closest('tr').remove();
+            calculateTotal();
+        }
+    }
+    
+    function calculateTotal() {
+        let grandTotal = 0;
+        
+        document.querySelectorAll('#articlesBody tr').forEach((row, index) => {
+            const qty = row.querySelector('.quantity').value || 0;
+            const price = row.querySelector('.price').value || 0;
+            const total = qty * price;
+            
+            row.querySelector('.total').value = total.toLocaleString('fr-FR');
+            grandTotal += total;
+        });
+        
+        document.getElementById('grandTotal').value = grandTotal.toLocaleString('fr-FR') + ' FCFA';
+        document.getElementById('totalDisplay').textContent = grandTotal.toLocaleString('fr-FR');
+    }
+    
+    // Initialiser
+    calculateTotal();
+</script>
+}

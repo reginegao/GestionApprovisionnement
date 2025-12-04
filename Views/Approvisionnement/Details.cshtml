@@ -1,0 +1,71 @@
+@model GestionApprovisionnement.Models.Approvisionnement
+@{ Layout = "_Layout";
+    ViewData["Title"] = "Détails de l'Approvisionnement";
+}
+
+<div class="container">
+    <h1 class="mb-4">Détails de l'Approvisionnement</h1>
+
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">@Model.Reference</h4>
+        </div>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <strong>Date :</strong> @Model.DateApprovisionnement.ToString("dd/MM/yyyy")
+                </div>
+                <div class="col-md-4">
+                    <strong>Fournisseur :</strong> @Model.Fournisseur?.Nom
+                </div>
+                <div class="col-md-4">
+                    <strong>Statut :</strong>
+                    <span class="badge @(Model.Statut == "Validé" ? "bg-success" : "bg-warning")">
+                        @Model.Statut
+                    </span>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.Observations))
+            {
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <strong>Observations :</strong>
+                        <p class="mt-2">@Model.Observations</p>
+                    </div>
+                </div>
+            }
+
+            <h5 class="mt-4 mb-3">Articles</h5>
+            <table class="table table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>Article</th>
+                        <th>Quantité</th>
+                        <th>Prix Unitaire</th>
+                        <th>Montant</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ligne in Model.Lignes)
+                    {
+                        <tr>
+                            <td>@ligne.Article?.Designation</td>
+                            <td>@ligne.Quantite</td>
+                            <td>@ligne.PrixUnitaire.ToString("N0") FCFA</td>
+                            <td>@ligne.MontantLigne.ToString("N0") FCFA</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-dark">
+                    <tr>
+                        <td colspan="3" class="text-end"><strong>Total :</strong></td>
+                        <td><strong>@Model.MontantTotal.ToString("N0") FCFA</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <a href="/Approvisionnement" class="btn btn-secondary">Retour à la liste</a>
+</div>

@@ -1,0 +1,139 @@
+@model List<GestionApprovisionnement.Models.Approvisionnement>
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Gestion des Approvisionnements";
+    var fournisseurs = ViewBag.Fournisseurs as List<GestionApprovisionnement.Models.Fournisseur>;
+}
+
+
+<div class="container-fluid">
+    <h1 class="mb-4">Gestion des Approvisionnements</h1>
+
+    <!-- FILTRES -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Filtres et recherche</h5>
+            
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <input type="text" name="search" class="form-control" placeholder="Rechercher..." value="@ViewBag.Search">
+                </div>
+                
+                <div class="col-md-3">
+                    <select name="fournisseurId" class="form-select">
+                        <option value="">Tous les fournisseurs</option>
+                        @foreach (var f in fournisseurs!)
+                        {
+                            <option value="@f.Id" selected="@(ViewBag.FournisseurId?.ToString() == f.Id.ToString())">@f.Nom</option>
+                        }
+                    </select>
+                </div>
+                
+                <div class="col-md-2">
+                    <input type="date" name="dateDebut" class="form-control" value="@ViewBag.DateDebut" placeholder="Du">
+                </div>
+                
+                <div class="col-md-2">
+                    <input type="date" name="dateFin" class="form-control" value="@ViewBag.DateFin" placeholder="Au">
+                </div>
+                
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Filtrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TABLEAU -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date (récent → ancien)</th>
+                            <th>Référence</th>
+                            <th>Date</th>
+                            <th>Fournisseur</th>
+                            <th>Articles</th>
+                            <th>Montant total</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.DateApprovisionnement.ToString("dd/MM/yyyy")</td>
+                                <td><strong>@item.Reference</strong></td>
+                                <td>@item.DateApprovisionnement.ToString("dd/MM/yyyy")</td>
+                                <td>@item.Fournisseur?.Nom</td>
+                                <td>
+                                    <span class="badge bg-secondary">
+                                        @item.Lignes.Count articles
+                                    </span>
+                                </td>
+                                <td class="fw-bold">@item.MontantTotal.ToString("N0") FCFA</td>
+                                <td>
+                                    @if (item.Statut == "Validé")
+                                    {
+                                        <span class="badge bg-success">Validé</span>
+                                    }
+                                    else if (item.Statut == "En attente")
+                                    {
+                                        <span class="badge bg-warning">En attente</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Annulé</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a href="/Approvisionnement/Details/@item.Id" class="btn btn-sm btn-info">
+                                        👁️ Voir
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- PAGINATION -->
+            @if (ViewBag.TotalPages > 1)
+            {
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item @(ViewBag.Page == 1 ? "disabled" : "")">
+                            <a class="page-link" href="?page=@(ViewBag.Page-1)&search=@ViewBag.Search&fournisseurId=@ViewBag.FournisseurId&dateDebut=@ViewBag.DateDebut&dateFin=@ViewBag.DateFin">
+                                Précédent
+                            </a>
+                        </li>
+                        
+                        @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                        {
+                            <li class="page-item @(i == ViewBag.Page ? "active" : "")">
+                                <a class="page-link" href="?page=@i&search=@ViewBag.Search&fournisseurId=@ViewBag.FournisseurId&dateDebut=@ViewBag.DateDebut&dateFin=@ViewBag.DateFin">
+                                    @i
+                                </a>
+                            </li>
+                        }
+                        
+                        <li class="page-item @(ViewBag.Page == ViewBag.TotalPages ? "disabled" : "")">
+                            <a class="page-link" href="?page=@(ViewBag.Page+1)&search=@ViewBag.Search&fournisseurId=@ViewBag.FournisseurId&dateDebut=@ViewBag.DateDebut&dateFin=@ViewBag.DateFin">
+                                Suivant
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+
+    <div class="mt-3 text-end">
+        <a href="/Approvisionnement/Create" class="btn btn-success btn-lg">
+            ➕ Nouvel Approvisionnement
+        </a>
+    </div>
+</div>

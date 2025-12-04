@@ -1,0 +1,38 @@
+@{ Layout = "_Layout";
+    ViewData["Title"] = "Filtrer les Approvisionnements";
+    var fournisseurs = ViewBag.Fournisseurs as List<GestionApprovisionnement.Models.Fournisseur>;
+}
+
+<h1 class="mb-4">Filtrer les Approvisionnements</h1>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Date de début</label>
+                <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate">
+            </div>
+            
+            <div class="col-md-4">
+                <label class="form-label">Date de fin</label>
+                <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate">
+            </div>
+            
+            <div class="col-md-4">
+                <label class="form-label">Fournisseur</label>
+                <select name="fournisseurId" class="form-select">
+                    <option value="">Tous les fournisseurs</option>
+                    @foreach (var f in fournisseurs!)
+                    {
+                        <option value="@f.Id" selected="@(ViewBag.FournisseurId?.ToString() == f.Id.ToString())">@f.Nom</option>
+                    }
+                </select>
+            </div>
+            
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">Rechercher</button>
+                <a href="/Approvisionnement" class="btn btn-secondary">Retour</a>
+            </div>
+        </form>
+    </div>
+</div>
